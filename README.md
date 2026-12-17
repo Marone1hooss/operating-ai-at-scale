@@ -19,10 +19,13 @@ the morning.
 
 | Name | GitHub | Role |
 |---|---|---|
-| | | |
-| | | |
-| | | |
-| | | |
+| Marouane Housni | [@Marone1hooss](https://github.com/Marone1hooss) | Every role: this project is done alone, by the teacher's decision |
+
+**Working alone.** The teacher decided that this project is done by one
+person. Every change still goes through a pull request, so that the history
+shows what changed and why; the rule that another member reviews it cannot
+apply, so each pull request is reviewed by its author against its checklist
+before it is merged.
 
 ## How this repo grows
 
@@ -40,8 +43,8 @@ teaching team. Review and merge them like any other change.
 
 ## How we work
 
-- **Every change goes through a pull request,** reviewed by another member
-  before it reaches `main`.
+- **Every change goes through a pull request,** reviewed against its
+  checklist before it reaches `main` (one-person project: see *Team*).
 - **One decision, one record** in `docs/adr/`: an objective, an alert, a
   degradation rule, a rota. Every member writes at least one. At the oral
   defence, each of you defends one of the group's choices, unprepared.
