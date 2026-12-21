@@ -75,7 +75,9 @@ only (`"pages": False` in `slo/slos.py`).
 **Three decisions the primary does not take alone**, because they are the
 business's:
 
-1. staying at **level 4** (everything to the desk) for more than one hour;
+1. staying at **level 4** (everything to the desk): the primary switches
+   and calls the complaints product owner, who decides whether to stay,
+   for one hour at most ([`degradation.md`](degradation.md));
 2. anything said to customers, or to the regulator;
 3. going back to a release that was rolled back.
 
