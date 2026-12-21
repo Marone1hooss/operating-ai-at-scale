@@ -159,9 +159,13 @@ that has run for hours.
 | 21:37:23 | the approval rate peaks at 0.846 | |
 | 21:44:38 | the rollback: `python -m lab.faults off form-v2` | |
 
-No objective other than `approval-rate-in-band` moved: nothing failed, and
-`valid-applications` stayed at zero errors, because the schema accepted
-every application.
+Nothing failed: `valid-applications` stayed at zero errors throughout,
+because the schema accepted every application. The business outcome
+followed five minutes behind, the time a loan takes to mature in the lab:
+the share of matured loans not repaid (`loans-repaid`, five-minute window)
+went from 9% at the release to 18% at 21:46, above that objective's 15%
+budget. It is a lagging signal and only opens a ticket; by the time it
+moved, the cause had been paging for several minutes.
 
 **What the rollback does not repair.** Every applicant decided under the new
 form holds a decision made on a wrong input. The audit trail lists them, by
