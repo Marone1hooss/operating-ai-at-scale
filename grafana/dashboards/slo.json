@@ -52,7 +52,7 @@
               },
               {
                 "color": "green",
-                "value": 0.99
+                "value": 0.999
               }
             ]
           }
@@ -60,7 +60,7 @@
         "overrides": []
       },
       "options": {},
-      "description": "Complaints routed to a queue within 60 s of arriving. Is the system up and fast? Objective 99.0%, last hour."
+      "description": "Complaints routed to a queue within 60 s of arriving. Is the system up and fast? Objective 99.9%, last hour."
     },
     {
       "type": "stat",
@@ -78,7 +78,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "1 - slo:error_ratio{slo=\"triaged-in-time\",window=\"30d\"} / 0.01",
+          "expr": "1 - slo:error_ratio{slo=\"triaged-in-time\",window=\"30d\"} / 0.001",
           "legendFormat": ""
         }
       ],
@@ -125,12 +125,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "slo:error_ratio{slo=\"triaged-in-time\",window=\"5m\"} / 0.01",
+          "expr": "slo:error_ratio{slo=\"triaged-in-time\",window=\"5m\"} / 0.001",
           "legendFormat": "5 min"
         },
         {
           "refId": "B",
-          "expr": "slo:error_ratio{slo=\"triaged-in-time\",window=\"1h\"} / 0.01",
+          "expr": "slo:error_ratio{slo=\"triaged-in-time\",window=\"1h\"} / 0.001",
           "legendFormat": "1 hour"
         }
       ],
@@ -478,7 +478,7 @@
               },
               {
                 "color": "green",
-                "value": 0.96
+                "value": 0.98
               }
             ]
           }
@@ -486,7 +486,7 @@
         "overrides": []
       },
       "options": {},
-      "description": "Payment-product complaints answered within 15 business days (PSD2), counted at each deadline. Is the business getting what the model is for? Objective 96.0%, last hour."
+      "description": "Payment-product complaints answered within 15 business days (PSD2), counted at each deadline. Is the business getting what the model is for? Objective 98.0%, last hour."
     },
     {
       "type": "stat",
@@ -504,7 +504,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "1 - slo:error_ratio{slo=\"answered-in-time\",window=\"30d\"} / 0.04",
+          "expr": "1 - slo:error_ratio{slo=\"answered-in-time\",window=\"30d\"} / 0.02",
           "legendFormat": ""
         }
       ],
@@ -551,12 +551,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "slo:error_ratio{slo=\"answered-in-time\",window=\"5m\"} / 0.04",
+          "expr": "slo:error_ratio{slo=\"answered-in-time\",window=\"5m\"} / 0.02",
           "legendFormat": "5 min"
         },
         {
           "refId": "B",
-          "expr": "slo:error_ratio{slo=\"answered-in-time\",window=\"1h\"} / 0.04",
+          "expr": "slo:error_ratio{slo=\"answered-in-time\",window=\"1h\"} / 0.02",
           "legendFormat": "1 hour"
         }
       ],
