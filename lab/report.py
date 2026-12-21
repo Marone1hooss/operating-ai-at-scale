@@ -15,7 +15,15 @@ from collections import Counter as Tally
 
 from prometheus_client import Counter, Gauge, start_http_server
 
+from opentelemetry import trace
+
+from lab import telemetry
 from lab.common import REDIS, fault_on
+from lab.telemetry import log
+
+# Lesson 2: a batch job has no request to start a trace, so each run below
+# opens one of its own.
+tracer = telemetry.setup("report")
 
 INTERVAL = int(os.environ.get("REPORT_INTERVAL", "300"))
 DEADLINE = int(os.environ.get("REPORT_DEADLINE", "120"))
@@ -59,11 +67,17 @@ def main() -> None:
     since = time.time()
     while True:
         started = time.time()
-        try:
-            run_once(since)
-            since = started
-        except Exception:  # noqa: BLE001 - a crashed run is recorded and the next one tried
-            RUNS.labels("failed").inc()
+        # One trace per run: a batch job has no request to hang it on.
+        with tracer.start_as_current_span("nightly report") as span:
+            try:
+                run_once(since)
+                since = started
+                log.info("report written", extra={"seconds": round(time.time() - started, 3)})
+            except Exception as error:  # noqa: BLE001 - a crashed run is recorded and the next one tried
+                RUNS.labels("failed").inc()
+                span.record_exception(error)
+                span.set_status(trace.StatusCode.ERROR, str(error))
+                log.error("report failed", exc_info=True)
         # Start the next run one interval after this one started.
         time.sleep(max(0, INTERVAL - (time.time() - started)))
 

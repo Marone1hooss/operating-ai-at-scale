@@ -27,7 +27,11 @@ from concurrent.futures import ThreadPoolExecutor
 import httpx
 from prometheus_client import Counter, Gauge, start_http_server
 
+from opentelemetry import trace
+
+from lab import telemetry
 from lab.common import REDIS, fault_on
+from lab.telemetry import log
 from lab.data import PSD2_TEAMS, ROUTING, TEAMS, load_complaints
 
 # All of these are set in compose.yaml.
@@ -48,6 +52,13 @@ DESK_DEPTH = Gauge("dispatch_queue_depth", "Complaints waiting at the dispatch d
 rng = random.Random()        # unseeded: each run sends different complaints
 complaints = load_complaints()
 pool = ThreadPoolExecutor(max_workers=16)   # agents asking for drafts in parallel
+tracer = telemetry.setup("world")
+
+
+def in_complaint_trace(complaint_id: str):
+    """The context to continue a complaint's trace in: the one the gateway
+    stored with it (None if it has none, or has expired)."""
+    return telemetry.context_from(REDIS.hget(f"complaint:{complaint_id}", "traceparent"))
 
 
 def days(low: float, high: float) -> float:
@@ -109,6 +120,13 @@ def teams() -> None:
 
 def pickup(complaint_id: str, team: str) -> None:
     """An agent opens the complaint: theirs, or not."""
+    # The agent's work joins the complaint's trace, days (minutes) after it began.
+    with tracer.start_as_current_span("agent opens complaint", context=in_complaint_trace(complaint_id),
+                                      attributes={"complaint.id": complaint_id, "team": team}):
+        _pickup(complaint_id, team)
+
+
+def _pickup(complaint_id: str, team: str) -> None:
     truth = json.loads(REDIS.get(f"truth:{complaint_id}") or "null")
     if truth is None:
         return
@@ -116,6 +134,7 @@ def pickup(complaint_id: str, team: str) -> None:
         # Not this team's product: back to the dispatch desk, time lost.
         SENT_BACK.inc()
         REDIS.rpush("desk", complaint_id)
+        log.info("complaint sent back", extra={"complaint_id": complaint_id, "team": team})
         return
     try:
         # The agent waits for a first draft (the platform's synchronous LLM call).
@@ -135,6 +154,9 @@ def answer(complaint_id: str) -> None:
     within = "yes" if time.time() <= float(due) else "no"
     REDIS.hset(key, mapping={"status": "answered", "answered_at": time.time(), "within_deadline": within})
     CLOSED.labels(within, truth["response"]).inc()
+    with tracer.start_as_current_span("complaint answered", context=in_complaint_trace(complaint_id),
+                                      attributes={"complaint.id": complaint_id, "within_deadline": within}):
+        log.info("complaint answered", extra={"complaint_id": complaint_id, "within_deadline": within})
     # For the nightly report: what was answered, and when.
     REDIS.zadd("answered", {complaint_id: time.time()})
     REDIS.zremrangebyscore("answered", 0, time.time() - 3 * 3600)   # keep three hours

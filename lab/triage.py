@@ -16,10 +16,12 @@ import os
 import threading
 import time
 
+from opentelemetry import trace
 from prometheus_client import Counter, Gauge, Histogram, start_http_server
 
-from lab import llm, rules
+from lab import llm, rules, telemetry
 from lab.common import REDIS, degradation_level, fault_on
+from lab.telemetry import log
 from lab.data import PRODUCTS, PRODUCTS_2023, ROUTING
 
 # Eight complaints in flight at once: each waits on the LLM most of the time.
@@ -40,6 +42,16 @@ TRIAGE_TIME = Histogram("complaint_triage_seconds", "From receipt to routing",
                         buckets=(1, 2, 5, 10, 20, 30, 60, 120, 300))
 QUEUE_DEPTH = Gauge("triage_queue_depth", "Complaints waiting for triage")
 LEVEL = Gauge("degradation_level", "The degradation level the platform runs at")
+
+# Incident I4. A developer chasing slow complaints adds this metric, labelled
+# with the complaint's id "to see which ones are slow". Every new complaint
+# creates a new time series for each bucket: about 26 a second at the lab's
+# pace, every one of them kept by this process and stored by Prometheus.
+# Recorded only while the fault `label-per-complaint` is on.
+BY_COMPLAINT = Histogram("complaint_triage_seconds_by_complaint", "From receipt to routing, per complaint (I4)",
+                         ["complaint_id"], buckets=(1, 2, 5, 10, 20, 30, 60, 120, 300))
+
+tracer = telemetry.setup("triage")
 
 
 def _prompt(names: list[str]) -> str:
@@ -76,20 +88,26 @@ def validate(record: dict, names: list[str]) -> dict:
 def read_with_llm(client, narrative: str) -> dict | None:
     """Ask the LLM; retry when its answer fails validation."""
     system, names = PROMPTS["v2" if fault_on("triage-v2") else "v1"]   # which release is live
-    for _ in range(1 + INVALID_RETRIES):
-        # The complaint goes in as the user message, the instructions as the system prompt.
-        try:
-            # 1,024 tokens: room for a thinking model's reasoning before the
-            # JSON. At 300, Claude Haiku 5.5 was cut off on 3 attempts in 4.
-            text = llm.call(client, "triage", system, narrative, max_tokens=1024)
-            record = validate(json.loads(text), names)
-        except (json.JSONDecodeError, ValueError):
-            # Cut off (llm.Truncated is a ValueError), not JSON, or JSON that
-            # fails validation: try again, paying again.
-            ATTEMPTS.labels("invalid").inc()
-            continue
-        ATTEMPTS.labels("valid").inc()
-        return record
+    for attempt in range(1, 2 + INVALID_RETRIES):
+        # One span per attempt: a retried complaint shows as several attempts
+        # in its trace, each with its own LLM call inside.
+        with tracer.start_as_current_span("triage attempt", attributes={"triage.attempt": attempt}) as span:
+            # The complaint goes in as the user message, the instructions as the system prompt.
+            try:
+                # 1,024 tokens: room for a thinking model's reasoning before the
+                # JSON. At 300, Claude Haiku 5.5 was cut off on 3 attempts in 4.
+                text = llm.call(client, "triage", system, narrative, max_tokens=1024)
+                record = validate(json.loads(text), names)
+            except (json.JSONDecodeError, ValueError) as error:
+                # Cut off (llm.Truncated is a ValueError), not JSON, or JSON that
+                # fails validation: try again, paying again.
+                ATTEMPTS.labels("invalid").inc()
+                span.set_attribute("triage.result", "invalid")
+                span.add_event("answer rejected", {"reason": str(error)[:200]})
+                continue
+            ATTEMPTS.labels("valid").inc()
+            span.set_attribute("triage.result", "valid")
+            return record
     return None
 
 
@@ -101,6 +119,16 @@ def route(complaint_id: str, received: float, team: str, outcome: str, **fields)
     OUTCOMES.labels(outcome).inc()
     ROUTED_TO.labels(team).inc()
     TRIAGE_TIME.observe(time.time() - received)
+    if fault_on("label-per-complaint"):
+        BY_COMPLAINT.labels(complaint_id).observe(time.time() - received)   # I4
+    span = trace.get_current_span()
+    # How long the customer waited for routing, queue included: what
+    # TraceQL and the tail sampler's "slow" policy select on.
+    span.set_attributes({"triage.outcome": outcome, "triage.team": team,
+                         "triage.seconds_since_receipt": round(time.time() - received, 3)})
+    # The identifier belongs here, in a log line, and on the span: never in a metric label.
+    log.info("complaint routed", extra={"complaint_id": complaint_id, "team": team, "outcome": outcome,
+                                         "seconds_since_receipt": round(time.time() - received, 3)})
 
 
 def process(client, complaint_id: str) -> None:
@@ -108,6 +136,21 @@ def process(client, complaint_id: str) -> None:
     if not record:
         return   # expired before anyone got to it
     received = float(record["received_at"])   # set by the gateway, Unix time
+    # Continue the trace the gateway started, from the context it stored with
+    # the complaint. Without one (I3), this complaint's triage starts a trace
+    # of its own, and nothing joins it to the request that brought it in.
+    parent = telemetry.context_from(record.get("traceparent"))
+    if parent is not None:
+        # The time spent waiting on the queue, as a span drawn after the fact:
+        # nothing was running, but this is often where the time goes.
+        tracer.start_span("queue wait", context=parent, start_time=int(received * 1e9),
+                          attributes={"messaging.system": "redis", "messaging.destination.name": "queue:triage",
+                                      "complaint.id": complaint_id}).end()
+    with tracer.start_as_current_span("triage", context=parent, attributes={"complaint.id": complaint_id}):
+        _process(client, complaint_id, record, received)
+
+
+def _process(client, complaint_id: str, record: dict, received: float) -> None:
     narrative = record["narrative"]
     if len(narrative) > MAX_CHARS:
         TRUNCATED.inc()
@@ -129,6 +172,8 @@ def process(client, complaint_id: str) -> None:
         # waits, unanswered, until its deadline passes. What should happen?
         REDIS.hset(f"complaint:{complaint_id}", "status", "triage_failed")
         OUTCOMES.labels("failed").inc()
+        trace.get_current_span().set_status(trace.StatusCode.ERROR, "LLM unreachable")
+        log.warning("triage failed", extra={"complaint_id": complaint_id}, exc_info=True)
         return
     if answer is None:
         # Every attempt failed validation: a person will triage it.
