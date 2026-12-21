@@ -51,10 +51,11 @@ owner?**
   deadlines belong to the complaints business, wrong refusals to the credit
   business.
 - *What we chose:* the platform engineer on call. At 3 a.m. the person who
-  can roll a prompt back in one command must not need a signature first. In
-  our rehearsals the difference between acting at once and acting after a
-  call is larger than anything else in the timeline
-  ([`runbooks/`](../runbooks/)).
+  can roll a prompt back in one command must not need a signature first:
+  the rollback of incident I1 is a single switch
+  ([`runbooks/triage-v2.md`](../runbooks/triage-v2.md)), and every minute
+  spent reaching someone to approve it is a minute of complaints sent to no
+  team.
 - *What the product owner keeps:* the decisions that are not urgent and are
   theirs. Moving the complaint platform to level 4 (no automatic triage)
   for more than one hour, and anything said to customers or to the
