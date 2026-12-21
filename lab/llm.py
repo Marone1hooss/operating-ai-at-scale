@@ -9,6 +9,7 @@ import os
 import time
 
 import anthropic
+from opentelemetry import trace
 from prometheus_client import Counter, Histogram
 
 MODE = os.environ.get("LLM_MODE", "stub")
@@ -68,9 +69,11 @@ def call(llm: anthropic.Anthropic, service: str, system: str, prompt: str, max_t
     TOKENS.labels(service, MODEL, "output").inc(used_out)
     COST.labels(service, MODEL).inc(
         (used_in * PRICE_PER_MTOK["input"] + used_out * PRICE_PER_MTOK["output"]) / 1_000_000)
-    # Counted: without it, a cut-off answer looks like a bad one.
+    # Recorded on the LLM call's parent span (the attempt, or the draft
+    # request) and counted: without it, a cut-off answer looks like a bad one.
     reason = message.stop_reason or "unknown"
     STOPS.labels(service, MODEL, reason).inc()
+    trace.get_current_span().set_attribute("llm.stop_reason", reason)
     if reason == "max_tokens":
         raise Truncated(f"cut off at max_tokens={max_tokens}")
     # Only the text blocks: a thinking model's reply starts with a thinking block.

@@ -23,6 +23,9 @@ FAULTS = {
     "llm-slow": "the LLM provider answers eight times slower",
     "dispatch-short": "the dispatch desk loses half its staff",
     "report-fails": "the nightly regulatory report crashes half-way",
+    # Lesson 2.
+    "trace-context-lost": "I3: a gateway release stops passing the trace context to the triage queue",
+    "label-per-complaint": "I4: a debugging metric labelled with each complaint's id",
 }
 
 # Reading Redis on every request would double the lab's traffic, so each
@@ -33,6 +36,11 @@ _cache = {"at": 0.0, "faults": set(), "level": 1}
 def _refresh() -> None:
     if time.monotonic() - _cache["at"] > 1.0:
         _cache["faults"] = set(REDIS.smembers("faults"))
+        # Lesson 2's mystery incident (lab/faults.py): its faults are kept
+        # apart, so `faults list` cannot name them, and start at a time
+        # drawn when it was set.
+        if time.time() >= float(REDIS.get("mystery:at") or "inf"):
+            _cache["faults"] |= REDIS.smembers("mystery:faults")
         _cache["level"] = int(REDIS.get("degradation_level") or 1)
         _cache["at"] = time.monotonic()
 

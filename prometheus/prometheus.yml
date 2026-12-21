@@ -26,3 +26,20 @@ scrape_configs:
   - job_name: world
     static_configs:
       - targets: ["world:9100"]
+
+  # Lesson 2: Prometheus's own meter, above all `prometheus_tsdb_head_series`,
+  # the number of time series it holds in memory (incident I4).
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # Lesson 2: the collector's own meter (spans and log records in and out).
+  - job_name: collector
+    static_configs:
+      - targets: ["collector:8888"]
+
+  # Lesson 2: Tempo's own meter, above all the bytes and spans it receives
+  # (tempo_distributor_bytes_received_total): what storing traces costs.
+  - job_name: tempo
+    static_configs:
+      - targets: ["tempo:3200"]

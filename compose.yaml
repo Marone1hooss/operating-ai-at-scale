@@ -15,11 +15,23 @@
 # command. The `x-` block is not a service: it is reused below with `<<: *python`.
 x-python: &python
   build: .                  # the Dockerfile in this folder
-  image: oais-lab:l01       # built once, run by six containers
-  restart: unless-stopped
-  environment:
+  image: oais-lab:l02       # built once, run by six containers
+  # Named `&env` so a service that adds its own variables (world) keeps these:
+  # a service's own `environment:` would otherwise replace the whole block.
+  environment: &env
     # One "business day" lasts 60 seconds: the 15-day deadline is 15 minutes.
     DAY_SECONDS: "60"
+    # Lesson 2: where every service sends its traces and logs.
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4318
+    # Lesson 2, head sampling: by default every trace is kept. To keep one
+    # in ten, put these two lines in `.env`:
+    #   OTEL_TRACES_SAMPLER=parentbased_traceidratio
+    #   OTEL_TRACES_SAMPLER_ARG=0.1
+    # The first service of a complaint (world) decides; every later one
+    # follows the decision carried in the `traceparent` header.
+    OTEL_TRACES_SAMPLER: ${OTEL_TRACES_SAMPLER:-parentbased_always_on}
+    OTEL_TRACES_SAMPLER_ARG: ${OTEL_TRACES_SAMPLER_ARG:-1.0}
+  restart: unless-stopped
   depends_on:
     redis:
       condition: service_healthy
@@ -61,7 +73,7 @@ services:
   triage:
     <<: *python
     command: python -m lab.triage
-    # LLM_MODE=real and a key in a `.env` file switch to a real model (LAB.md).
+    # LLM_MODE=real and a key in a `.env` file switch to a real model (README).
     env_file:
       - path: .env
         required: false
@@ -87,13 +99,62 @@ services:
     <<: *python
     command: python -m lab.world
     environment:
-      DAY_SECONDS: "60"
-      RATE: "2"              # complaints per second
+      <<: *env               # the shared variables above, then its own
+      # Complaints per second. A real model on a laptop needs far fewer:
+      # RATE=0.1 in `.env` (the lab's README, "A real model").
+      RATE: ${RATE:-2}
       DESK_RATE: "0.2"       # complaints the dispatch desk re-routes per second
     depends_on:
       gateway: {condition: service_healthy}
       drafter: {condition: service_healthy}
       redis: {condition: service_healthy}
+
+  # Lesson 2: traces and logs. Every service sends both to the collector,
+  # which sends traces to Tempo (and the LLM spans to Phoenix) and logs to Loki.
+  collector:
+    image: otel/opentelemetry-collector-contrib:0.165.0
+    restart: unless-stopped
+    # Lesson 2, tail sampling: `COLLECTOR_CONFIG=tail-sampling.yaml` in `.env`
+    # starts the collector with the other file in `collector/`.
+    command: ["--config=/etc/otelcol/${COLLECTOR_CONFIG:-config.yaml}"]
+    volumes:
+      - ./collector:/etc/otelcol:ro
+    depends_on:
+      - tempo
+      - loki
+      - phoenix
+
+  # The trace store. Read through Grafana (Explore, data source "Tempo").
+  tempo:
+    image: grafana/tempo:2.10.10
+    restart: unless-stopped
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./tempo/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo-data:/var/tempo
+
+  # The log store, with its own default single-machine configuration.
+  loki:
+    image: grafana/loki:3.7.10
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+
+  # LLM-specific tracing: prompts, answers, tokens and cost per call.
+  # Free to self-host; source-available (Elastic License 2.0), not open source.
+  phoenix:
+    image: arizephoenix/phoenix:version-21.1.0
+    restart: unless-stopped
+    environment:
+      # Phoenix 21 asks every sender for a key by default. On your own
+      # laptop, behind the lab's network, it does not need one; on a server
+      # anyone else can reach, it would.
+      PHOENIX_ENABLE_AUTH: "false"
+      # Keep the lab's promise that nothing leaves your machine: no usage
+      # statistics sent to Arize.
+      PHOENIX_TELEMETRY_ENABLED: "false"
+      PHOENIX_LOG_SQL: "false"
+    ports:
+      - "${PHOENIX_PORT:-6006}:6006"
 
   # Collects every service's /metrics every 5 seconds and evaluates the SLO
   # rules in prometheus/rules.yml.
@@ -129,3 +190,4 @@ services:
 
 volumes:
   prometheus-data:
+  tempo-data:
