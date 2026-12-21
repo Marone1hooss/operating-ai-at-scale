@@ -171,7 +171,9 @@ In practice:
   for it, or a further decision. This record does not close the question:
   it makes it measurable.
 - Norvane keeps two answers it does not use to decide. They need a stated
-  purpose, restricted access, and erasure with the rest of the record.
+  purpose, restricted and logged access, and erasure with the rest of the
+  record: the conditions the AI Act's Article 4a sets for special
+  categories used to detect bias, applied here to data that is not special.
 - A model cannot be audited for discrimination on a ground the form never
   asks. Sex alone still cannot be measured (the data merges it with marital
   status): the next form should ask for what monitoring needs and nothing
