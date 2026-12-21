@@ -50,7 +50,7 @@ groups:
           family: infrastructure
           window: 30d
       - record: slo:objective
-        expr: vector(0.99)
+        expr: vector(0.999)
         labels:
           slo: triaged-in-time
       - record: slo:error_ratio
@@ -188,7 +188,7 @@ groups:
           family: business-outcome
           window: 30d
       - record: slo:objective
-        expr: vector(0.96)
+        expr: vector(0.98)
         labels:
           slo: answered-in-time
       - record: slo:error_ratio
@@ -425,37 +425,37 @@ groups:
     rules:
       - alert: SLOBurn14_4x
         expr: |
-          slo:error_ratio{slo="triaged-in-time",window="1h"} > 0.144
+          slo:error_ratio{slo="triaged-in-time",window="1h"} > 0.0144
           and ignoring(window)
-          slo:error_ratio{slo="triaged-in-time",window="5m"} > 0.144
+          slo:error_ratio{slo="triaged-in-time",window="5m"} > 0.0144
         labels:
           severity: page
           slo: triaged-in-time
         annotations:
           summary: "triaged-in-time: error budget burning at over 14.4x"
-          description: "Complaints routed to a queue within 60 s of arriving. Objective 0.99; over 1h and 5m the bad share exceeds 0.144."
+          description: "Complaints routed to a queue within 60 s of arriving. Objective 0.999; over 1h and 5m the bad share exceeds 0.0144."
       - alert: SLOBurn6x
         expr: |
-          slo:error_ratio{slo="triaged-in-time",window="6h"} > 0.06
+          slo:error_ratio{slo="triaged-in-time",window="6h"} > 0.006
           and ignoring(window)
-          slo:error_ratio{slo="triaged-in-time",window="30m"} > 0.06
+          slo:error_ratio{slo="triaged-in-time",window="30m"} > 0.006
         labels:
           severity: page
           slo: triaged-in-time
         annotations:
           summary: "triaged-in-time: error budget burning at over 6x"
-          description: "Complaints routed to a queue within 60 s of arriving. Objective 0.99; over 6h and 30m the bad share exceeds 0.06."
+          description: "Complaints routed to a queue within 60 s of arriving. Objective 0.999; over 6h and 30m the bad share exceeds 0.006."
       - alert: SLOBurn1x
         expr: |
-          slo:error_ratio{slo="triaged-in-time",window="3d"} > 0.01
+          slo:error_ratio{slo="triaged-in-time",window="3d"} > 0.001
           and ignoring(window)
-          slo:error_ratio{slo="triaged-in-time",window="6h"} > 0.01
+          slo:error_ratio{slo="triaged-in-time",window="6h"} > 0.001
         labels:
           severity: ticket
           slo: triaged-in-time
         annotations:
           summary: "triaged-in-time: error budget burning at over 1x"
-          description: "Complaints routed to a queue within 60 s of arriving. Objective 0.99; over 3d and 6h the bad share exceeds 0.01."
+          description: "Complaints routed to a queue within 60 s of arriving. Objective 0.999; over 3d and 6h the bad share exceeds 0.001."
       - alert: SLOBurn14_4x
         expr: |
           slo:error_ratio{slo="valid-triage",window="1h"} > 0.144
@@ -524,15 +524,15 @@ groups:
           description: "Triaged complaints whose product leads to a team (not left unassigned). Objective 0.999; over 3d and 6h the bad share exceeds 0.001."
       - alert: SLOBurn1x
         expr: |
-          slo:error_ratio{slo="answered-in-time",window="3d"} > 0.04
+          slo:error_ratio{slo="answered-in-time",window="3d"} > 0.02
           and ignoring(window)
-          slo:error_ratio{slo="answered-in-time",window="6h"} > 0.04
+          slo:error_ratio{slo="answered-in-time",window="6h"} > 0.02
         labels:
           severity: ticket
           slo: answered-in-time
         annotations:
           summary: "answered-in-time: error budget burning at over 1x"
-          description: "Payment-product complaints answered within 15 business days (PSD2), counted at each deadline. Objective 0.96; over 3d and 6h the bad share exceeds 0.04."
+          description: "Payment-product complaints answered within 15 business days (PSD2), counted at each deadline. Objective 0.98; over 3d and 6h the bad share exceeds 0.02."
       - alert: SLOBurn14_4x
         expr: |
           slo:error_ratio{slo="routed-right",window="1h"} > 0.288

@@ -38,7 +38,12 @@ SLOS = [
         "workload": "async",
         "headline": True,
         "description": "Complaints routed to a queue within 60 s of arriving",
-        "objective": 0.99,
+        # Changed from 99% to 99.9% (docs/adr/0001-slo-objectives.md). A
+        # complaint triage gives up on is never queued again (lab/triage.py),
+        # so a bad event here can be a complaint that no team ever reads. 99%
+        # tolerates one in a hundred of those before anyone is told; 99.9%
+        # one in a thousand, which normal operation meets with room to spare.
+        "objective": 0.999,
         # Counted where a complaint STARTS (the gateway), not where it ends: a
         # complaint stuck before triage never ends, and would never count.
         # Note le="60.0", not "60": the Python client writes bucket bounds as floats.
@@ -92,10 +97,14 @@ SLOS = [
         # accounts and transfers. Loans and debt collection keep the company's
         # own 15-day promise, counted under psd2="no" but not an SLO. These
         # products normally miss about 1% (0.98% measured on 2026-11-09), so a
-        # normal month spends about a quarter of the budget. 96% says how often
-        # the law's exception (a holding reply, up to 35 days) may be used;
-        # whether to raise it to 98% is a question for your team.
-        "objective": 0.96,
+        # normal month spends about half of the budget.
+        # Changed from 96% to 98% (docs/adr/0001-slo-objectives.md): each miss
+        # is one customer the law says we failed, and at 96% the three-day
+        # ticket opened only once four times the normal number were missed.
+        # 98% is the tightest objective normal operation still meets with room
+        # to spare; the 35-day exception stays what the law calls it, an
+        # exception, and is not what the budget is for.
+        "objective": 0.98,
         # Tickets only, never a page. A business outcome lags its cause: a
         # deadline is missed 15 business days after the complaint arrives, by
         # when the cause has been paging for a while (in I1, 16 minutes), and
