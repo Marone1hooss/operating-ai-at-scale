@@ -1,6 +1,6 @@
 # 0001: Tighten triaged-in-time to 99.9% and answered-in-time to 98%; keep the other two headline objectives
 
-- **Status:** accepted
+- **Status:** accepted; reviewed on 2026-12-22 after the rehearsals (last section), decision unchanged
 - **Date:** 2026-12-21
 - **Author:** Marouane Housni
 - **Lesson:** L01
@@ -103,3 +103,36 @@ never a few minutes old.
 - `answered-in-time` at 98%: if a normal month spends more than the budget,
   the objective was set on one measurement of 0.98% that we did not make
   ourselves, and has to be measured again over a longer run.
+
+## Reviewed on 2026-12-22, after the rehearsals
+
+The first item of *To watch* asked the first rehearsal to show the page
+arriving as fast as the arithmetic says. It did, and it also showed a case
+the arithmetic had not looked at.
+
+| | Computed in this record | Measured on 2026-12-22 |
+|---|---|---|
+| Provider unreachable (every complaint fails or waits) | fast page's threshold reached in 52 seconds | slow page 58 s after the stop command, fast page 1 min 13 s ([chaos 001](../chaos/001-provider-unreachable.md)) |
+| Provider refusing 30% of calls (2.2% of complaints fail) | not computed | ticket after 2 to 6 minutes; slow page after 17 and 30 minutes on two labs; **no fast page** in 19 and 32 minutes ([`runbooks/llm-unreachable.md`](../runbooks/llm-unreachable.md)) |
+
+At 99.9%, a failure of 2.2% is a burn rate of 22: well above the fast
+page's 14.4. The page still does not come, because it also needs 1.44% of
+a whole hour's complaints to have failed, which at 2.2% takes about 39
+minutes. At the former 99% the same failure would be a burn rate of 2.2
+and would never page at all: the tighter objective is what made this
+failure visible, as a ticket, within minutes.
+
+**The decision stands.** What the review adds is outside the objective:
+complaints that triage gives up on are not late, they are lost until
+someone requeues them, and a burn-rate alert is the wrong tool for a loss
+that small and that final. The
+[post-mortem of 2026-12-22](../postmortems/2026-12-22-provider-overload.md)
+carries the two actions: triage retries by itself, and a page on stranded
+complaints. Until then the ticket on `triaged-in-time` is delivered like a
+page ([on-call charter](../on-call-charter.md)).
+
+The third item, `answered-in-time` at 98%: over the 20 quiet minutes
+before each of four runs that night, payment deadlines were missed at
+1.0%, 0.9%, 1.3% and 1.4% (12 of 1,185; 11 of 1,191; 16 of 1,207; 17 of
+1,193). Normal operation spends half to two thirds of that budget. The
+objective holds; a longer quiet run is still owed.
