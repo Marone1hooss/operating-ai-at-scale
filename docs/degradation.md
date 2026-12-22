@@ -5,24 +5,46 @@ credit platform's, changed by [ADR 0004](adr/0004-scorecard.md), follows.
 
 Every figure for the complaint platform was measured on our lab on
 **2026-12-21 between 21:49 and 22:12 UTC**; the method, the commands and
-what the measurement does not cover are in *How we measured*. In the lab one
-business day lasts 60 seconds and customers send about 118 complaints a
-minute.
+what the measurement does not cover are in *How we measured*. What level 3
+does to legal deadlines was measured on **2026-12-22**, when the runbooks
+were rehearsed, and it changed the level's row: see *Level 3, measured
+again*. In the lab one business day lasts 60 seconds and customers send
+about 118 complaints a minute.
 
 | Level | What runs | What is lost (measured) | Go down to it when | Never use it for | Who decides | How long at most |
 |---|---|---|---|---|---|---|
 | 1 · Full service | the LLM reads every complaint and routes it; the LLM writes a first draft of each reply | nothing. 1,294 complaints in 11 minutes, all routed, 95% within 1.32 s; teams sent back 1.8%; drafts 95% within 1.11 s; LLM cost $1.11 an hour | the normal state | | going back **up** to it follows the runbook's exit conditions, never a guess | no limit |
-| 2 · Template drafts | the LLM still routes; the drafter returns a fixed template for the issue | every LLM draft: 482 drafts in 4 minutes, all from the template, none from the LLM. The agent gets a reply that does not mention the customer's case and writes the rest by hand. Nothing else moved: 462 complaints routed, 0 unassigned. Gained: drafts in 0.01 s, and 45% of the LLM cost ($0.50 of $1.11 an hour) | the provider is slow and `drafts-fast` pages; or the provider refuses part of the calls and triage needs them all: drafts are half of our LLM calls (1,267 of 2,562) | a triage failure: it changes nothing for triage | the engineer on call, alone; the complaints product owner is told | one business day, then the product owner decides again |
-| 3 · Keyword rules | hand-written rules route (`lab/rules.py`); no LLM call at all; drafts stay on the template | the quality of routing: **35% of the complaints the rules routed were sent back** by the team that opened them (about 205 of 575), against 1.8% with the LLM. Each one loses half a day to two days before the desk sees it. The desk received 30 to 49 complaints a minute and re-routes 12: its queue went from 0 to 93 in 5 minutes, `desk-queue-short` opened a ticket after 3 min 30 s and paged after 4 min 45 s. LLM cost: $0 | the LLM provider cannot be reached or refuses calls, and complaints end in `triage_failed` (`triaged-in-time` pages). A complaint sent to the wrong team is found by that team; a failed one is found by nobody | a slow provider (level 2 is enough); a bad prompt release (roll it back) | the engineer on call, alone; the complaints product owner **and the dispatch desk lead** are told at once: the desk is about to receive three times what it can handle | 30 minutes, then the complaints product owner decides |
+| 2 · Template drafts | the LLM still routes; the drafter returns a fixed template for the issue | every LLM draft: 482 drafts in 4 minutes, all from the template, none from the LLM. The agent gets a reply that does not mention the customer's case and writes the rest by hand. Nothing else moved: 462 complaints routed, 0 unassigned. Gained: drafts in 0.01 s, and 45% of the LLM cost ($0.50 of $1.11 an hour) | the provider is slow or cannot be reached, and agents wait more than 5 seconds for a draft ([`runbooks/llm-slow.md`](runbooks/llm-slow.md), [`runbooks/llm-unreachable.md`](runbooks/llm-unreachable.md)) | a triage failure: it changes nothing for triage. A provider that refuses part of the calls: the drafter already falls back by itself for the drafts that fail (2.2% of them) | the engineer on call, alone; the complaints product owner is told | one business day, then the product owner decides again |
+| 3 · Keyword rules | hand-written rules route (`lab/rules.py`); no LLM call at all; drafts stay on the template | the quality of routing: **35% of the complaints the rules routed were sent back** by the team that opened them (about 205 of 575), against 1.8% with the LLM. Each one loses half a day to two days before the desk sees it. The desk received 30 to 49 complaints a minute and re-routes 12: its queue went from 0 to 93 in 5 minutes, `desk-queue-short` opened a ticket after 3 min 30 s and paged after 4 min 45 s. **And the deadlines: 27% to 39% of the payment-product complaints received at this level missed theirs** in three runs of about five minutes (84 of 315, 135 of 385, 126 of 325), against 1% to 1.4% normally. LLM cost: $0 | the LLM provider has been unreachable for 5 minutes **and** the complaints product owner chooses the rules over a longer wait ([`runbooks/llm-unreachable.md`](runbooks/llm-unreachable.md) has the two costs side by side) | a slow provider (the queue costs less); a provider that refuses part of the calls (stay at level 1 and requeue); a bad prompt release (roll it back) | **the complaints product owner**, after asking the dispatch desk lead how many people are at the desk. The engineer on call switches, and no longer decides alone | no length is safe: the product owner decides again every 5 minutes, with the panel *Desk backlog* in front of them, and the level is left as soon as the provider answers |
 | 4 · Everything to the desk | no automated triage: every complaint goes to the people at the dispatch desk | all of the automation: 273 complaints in 2 min 30 s went to the desk, which re-routed 30. Its queue went from 93 to 385. **Each minute at this level adds about nine minutes of desk work** (118 arrive, 12 leave). `desk-queue-short` fired its fast page 2 minutes after the switch | the routing cannot be trusted at all and there is nothing to roll back to: the LLM's answers and the rules are both wrong, or automated processing has to stop (a data incident) | a provider outage: level 3 misroutes a third, level 4 delays nine in ten. Saving money | the engineer on call switches and calls the complaints product owner at once; **the product owner decides to stay** | one hour, and only by the product owner's decision ([on-call charter](on-call-charter.md)) |
 
-**What the table says about level 3.** We expected the rules to be a safe
-place to wait. They are not: at 35% sent back the desk's queue grows by
-about 29 complaints a minute (0.35 × 118 sent back, 12 re-routed), which
-after 30 minutes is about 880 complaints, more than an hour of desk work.
-Level 3 is still the right answer to a provider outage, because the
-alternative is complaints nobody reads, but it is a level to leave, and
-the 30-minute limit comes from that arithmetic.
+**Level 3, measured again.** On 2026-12-21 we measured what the rules do
+to routing and wrote that level 3 was "still the right answer to a provider
+outage", for 30 minutes at most, on the engineer's decision. We had not
+measured what it does to deadlines: the laptop slept before they arrived.
+On 2026-12-22 the runbooks sent the platform to level 3 four times:
+
+| Run (2026-12-22) | Time at level 3 | Routed by the rules | Sent back | Desk queue at its worst | Payment deadlines missed, complaints received at level 3 |
+|---|---|---|---|---|---|
+| rehearsal, provider refusing | 5 min 24 s | 715 | 263 (37%) | 178 | 84 of 315 (26.7%) |
+| rehearsal, provider slow | 5 min 18 s | 601 | 297 (49%) | 212 | 126 of 325 (38.8%) |
+| chaos 001, provider unreachable | 5 min 50 s | 933 | 400 (43%) | 306 | 135 of 385 (35.1%) |
+| incident, desk at half staff ([post-mortem](postmortems/2026-12-22-provider-overload.md)) | 14 min 59 s | 1,848 | 711 (38%) | 575 | 392 of 910 (43.0%) |
+
+The mechanism is the one the first measurement showed and we did not
+follow to its end. A misrouted complaint loses half a day to two days at
+the wrong team, then waits at the desk, which receives 40 to 60 a minute
+and re-routes 12. Its queue passed 100, more than eight minutes of desk
+work, two to four and a half minutes after each switch. A complaint has 15
+days in all and its team needs up to 12 of them.
+
+**Level 3 is not a place to wait.** A slow triage cost no deadline
+([`runbooks/llm-slow.md`](runbooks/llm-slow.md)); eight minutes with no
+triage at all, then a requeue, cost 21.7% of the outage's payment
+deadlines, against 33.1% with level 3
+([`runbooks/llm-unreachable.md`](runbooks/llm-unreachable.md)). The level
+stays in the hierarchy for an outage that lasts, and going down to it is
+now a business decision.
 
 ## How we measured
 
@@ -57,7 +79,8 @@ fast page at 22:11:58.
   on a platform that has run for hours ([`slos.md`](slos.md), last
   section). The counts and the queue lengths do not depend on that; the
   alert delays do.
-- **The effect on legal deadlines.** A deadline arrives 15 business days
+- **The effect on legal deadlines, for levels 2 and 4.** Level 3's was
+  measured on 2026-12-22 (above). A deadline arrives 15 business days
   (15 minutes) after its complaint. The deadlines reached during the run
   belonged to complaints received at level 1: 623 met and 5 missed for
   payment products between 22:00:58 and 22:12:28. The laptop went to
