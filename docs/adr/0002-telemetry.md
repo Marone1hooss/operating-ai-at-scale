@@ -99,8 +99,11 @@ GB a day, with exactly the same spans (19.4 a second against 19.7).
 **Harder.** The one question the on-call engineer can no longer answer from
 a span is *why did the model give this answer to this letter?* It now takes
 a second step, by a person allowed to open the complaint. In our incident
-of 2026-12-22 ([post-mortem](../postmortems/)) nothing needed the content:
-every question was about calls refused, time and queues. A prompt incident
+of 2026-12-22
+([post-mortem](../postmortems/2026-12-22-provider-overload.md)) nothing
+needed the content: every line of its evidence is an outcome, an exception
+type, a duration or a queue length. (That lab ran before this record was
+merged, so its spans still held the letters; the post-mortem used none.) A prompt incident
 like `triage-v2` would be different: there the engineer sees *that*
 complaints reach no team and rolls back; *which names* the new prompt uses
 is the model owner's to read, in the prompt, not in a trace.
@@ -146,7 +149,7 @@ produce. Read each column on its own share.
 2. **What does it cost to store?**
 3. **How soon can a trace be read?** In an incident the engineer looks at
    the last minutes.
-4. **Do our dashboard's links still work?** Five panels of
+4. **Do our dashboard's links still work?** Six panels of
    [`dashboard.md`](../dashboard.md) open traces or logs.
 
 | | 1. The traces of an incident | 2. Storage | 3. Delay | 4. Our links |
@@ -160,8 +163,9 @@ produce. Read each column on its own share.
 **No sampling: every trace is kept**, with content masked (decision 1).
 At 2 complaints a second and 0.60 GB a day, 30 days of traces are about 18
 GB before compression. That is cheap next to what it buys: in our
-incident every stranded complaint had its trace, and none of the last
-two and a half minutes was hidden behind a sampler's wait.
+incident every stranded complaint had its trace (69 trace ids read from
+the log lines, 69 found in Tempo), and none of the last two and a half
+minutes was hidden behind a sampler's wait.
 
 **Head sampling is rejected at any volume we can foresee**: it would have
 kept one triage failure in six.
@@ -182,9 +186,15 @@ what tail sampling costs with content (0.35).
 
 **To watch.** Tempo's intake per day is a panel of row 5 of the dashboard.
 Above 5 GB a day, this record is reopened with the tail policy, and with
-its two traps in mind: the 150-second wait, and averages computed from a
+its three traps in mind: the 150-second wait; averages computed from a
 tail-sampled store, which are biased by design (0.78 s against 0.70 s in
-our run, on a quiet lab).
+our run, on a quiet lab); and traces that outlive the wait. In the
+incident a stranded complaint's trace lasted 26 minutes 47 seconds
+(`efc738110d12a30fb74ec8147f5f6c72`): its failed LLM call at the start,
+its requeue 19 minutes later, its late answer at the end. A tail sampler
+decides after 150 seconds, on the spans it has by then. We have not tested
+what it does with the spans that arrive afterwards, and that test comes
+before any move to tail sampling.
 
 ## Where the figures come from
 
