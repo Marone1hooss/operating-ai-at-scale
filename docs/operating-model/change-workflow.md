@@ -75,8 +75,12 @@ nobody's permission, [`on-call-charter.md`](../on-call-charter.md)):
 
 - going back to the previous version of anything released in the last
   seven days;
-- moving a platform down the degradation levels of
-  [`degradation.md`](../degradation.md).
+- moving a platform down to a degradation level that
+  [`degradation.md`](../degradation.md) leaves to the engineer on call.
+  Since 2026-12-22 that no longer includes the complaint platform's
+  level 3: it puts the keyword rules in charge of routing, and the
+  [post-mortem of that day](../postmortems/2026-12-22-provider-overload.md)
+  measured what that costs. The complaints product owner decides it.
 
 Moving back **up** to level 1 is not an emergency: it follows the runbook's
 exit conditions.
