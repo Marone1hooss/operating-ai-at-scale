@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Norvane Finance: operating two AI systems</title>
+<style>
+@page { size: 1280px 720px; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #fff; color: #1b1f24; font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; }
+.s { width: 1280px; height: 720px; padding: 34px 54px 48px; position: relative; page-break-after: always; overflow: hidden; }
+.s:last-child { page-break-after: auto; }
+h1 { font-size: 34px; margin: 0 0 6px; font-weight: 650; letter-spacing: -0.01em; }
+h2 { font-size: 27px; margin: 0 0 4px; font-weight: 650; letter-spacing: -0.01em; }
+.k { font-size: 13px; text-transform: uppercase; letter-spacing: 0.09em; color: #6a737d; margin-bottom: 6px; }
+.lead { font-size: 18px; color: #3b4450; margin: 0 0 16px; max-width: 1100px; line-height: 1.35; }
+p, li, td, th { font-size: 16px; line-height: 1.38; }
+ul { margin: 6px 0 0; padding-left: 20px; } li { margin-bottom: 6px; }
+table { border-collapse: collapse; width: 100%; }
+th { text-align: left; font-weight: 600; color: #57606a; font-size: 13px; border-bottom: 2px solid #d0d7de; padding: 5px 9px; }
+td { border-bottom: 1px solid #e6e9ed; padding: 6px 9px; vertical-align: top; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.src { position: absolute; left: 54px; right: 90px; bottom: 15px; font-size: 11.5px; color: #6a737d; line-height: 1.3; }
+.pg { position: absolute; right: 54px; bottom: 15px; font-size: 11.5px; color: #8b949e; }
+.cols { display: flex; gap: 30px; } .cols > div { flex: 1; min-width: 0; }
+.big { display: flex; gap: 18px; margin: 10px 0 16px; }
+.big div { flex: 1; border-top: 3px solid #1b1f24; padding-top: 8px; }
+.big b { display: block; font-size: 38px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.05; }
+.big span { font-size: 14px; color: #3b4450; line-height: 1.3; display: block; margin-top: 4px; }
+.bad b { color: #b42318; } .bad { border-top-color: #b42318 !important; }
+img { display: block; max-width: 100%; border: 1px solid #d0d7de; border-radius: 4px; }
+.cap { font-size: 12.5px; color: #57606a; margin-top: 5px; line-height: 1.3; }
+.cost { border-left: 3px solid #b42318; padding: 5px 0 5px 12px; margin-top: 12px; font-size: 15.5px; }
+.cost b { color: #b42318; }
+.ok { color: #1a7f37; font-weight: 600; } .no { color: #b42318; font-weight: 600; }
+code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.92em; background: #f3f4f6; padding: 0 3px; border-radius: 3px; }
+.hl td { background: #fff4f2; }
+.bars { margin-top: 6px; max-width: 1170px; } .bl { font-size: 13px; color: #57606a; margin-bottom: 8px; }
+.br { display: flex; align-items: center; height: 34px; } .br span { width: 330px; font-size: 15px; color: #3b4450; flex: none; }
+.br i { display: block; height: 20px; background: #6e7781; min-width: 3px; margin-right: 10px; border-radius: 0 3px 3px 0; flex: none; max-width: 600px; }
+.br b { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; } .bad2 i { background: #b42318; } .bad2 b { color: #b42318; }
+.two { display: flex; gap: 10px; } .two > div { flex: 1; min-width: 0; }
+</style></head><body>
+
+<section class="s">
+  <div class="k">Operating AI Systems at Scale · project defence · Marouane Housni</div>
+  <h1>Norvane Finance: two AI systems, operated and governed</h1>
+  <p class="lead">An LLM routes every customer complaint and drafts its reply; a gradient-boosted model decides credit applications. The incident that taught us most is one where <b>our own runbook did the damage</b>.</p>
+  <div class="big">
+    <div><b>69</b><span>complaints left in no queue while the provider refused 30% of calls</span></div>
+    <div><b>16 min 49 s</b><span>before anyone was paged, at a burn rate of 33</span></div>
+    <div class="bad"><b>392 of 910</b><span>payment-product complaints received during 15 minutes at level 3 (keyword rules) missed their legal deadline: 43%</span></div>
+    <div><b>37 of 1,147</b><span>missed it during the 19 minutes of provider failure before that: 3.2%. Normal: 1.4%</span></div>
+  </div>
+  <p style="font-size:19px;max-width:1100px;margin:0 0 18px">The response cost about <b>18 times</b> what the failure cost: about 380 late answers against about 20. The runbook said "go to level 3". Nobody had measured what level 3 does to deadlines.</p>
+  <div class="bars">
+    <div class="bl">Payment-product complaints that missed their 15-day legal deadline, by when they arrived</div>
+    <div class="br"><span>the 20 minutes before</span><i style="width:1.4%"></i><b>1.4% · 17 of 1,193</b></div>
+    <div class="br"><span>provider refusing calls, level 1 (19 min)</span><i style="width:3.2%"></i><b>3.2% · 37 of 1,147</b></div>
+    <div class="br bad2"><span>level 3, keyword rules (15 min)</span><i style="width:43%"></i><b>43.0% · 392 of 910</b></div>
+    <div class="br"><span>after the return to level 1</span><i style="width:1.4%"></i><b>1.4% · 7 of 505</b></div>
+  </div>
+  <div class="src">Incident run on our lab on 2026-12-22, 01:09 to 02:41 UTC (commit 3696578, switches <code>dispatch-short</code> then <code>llm-overloaded</code>). Deadlines: <code>increase(complaint_deadlines_total{psd2="yes"}[…])</code> read 15 minutes after each phase. Post-mortem: docs/postmortems/2026-12-22-provider-overload.md. Lab clock: one business day = 60 s.</div><div class="pg">1</div>
+</section>
+
+<section class="s">
+  <div class="k">Reliability</div>
+  <h2>Our objectives, and what pages</h2>
+  <div class="cols">
+    <div style="flex:1.05">
+      <table>
+        <tr><th>Family</th><th>Objective</th><th>Our choice</th></tr>
+        <tr><td>Infrastructure</td><td><code>triaged-in-time</code> <b>99.9%</b></td><td>tightened from 99%: budget 5,082 complaints a month, not 50,819</td></tr>
+        <tr><td>Input validity</td><td><code>valid-triage</code> 99%</td><td>kept: 0 invalid of 1,295</td></tr>
+        <tr><td>Output quality</td><td><code>reached-a-team</code> 99.9%</td><td>kept</td></tr>
+        <tr><td>Business outcome</td><td><code>answered-in-time</code> <b>98%</b></td><td>tightened from 96%; ticket only, never a page</td></tr>
+      </table>
+      <table style="margin-top:14px">
+        <tr><th>Failure we ran</th><th class="n">First page</th><th class="n">Stranded by then</th></tr>
+        <tr><td>provider unreachable</td><td class="n">58 s</td><td class="n">84</td></tr>
+        <tr><td>provider slow (8×)</td><td class="n">5 min 56 s</td><td class="n">0</td></tr>
+        <tr><td>prompt release (I1)</td><td class="n">1 min 47 s</td><td class="n">n/a</td></tr>
+        <tr class="hl"><td>provider refusing 30%</td><td class="n"><b>17 and 30 min</b></td><td class="n"><b>62 and 79</b></td></tr>
+      </table>
+      <div class="cost"><b>What 99.9% cost:</b> on a lab under 70 minutes old the alert fires with no fault. <b>What it did not buy:</b> a 2% failure burns at 22, but the fast page also needs 1.44% of a whole hour: about 39 minutes.</div>
+    </div>
+    <div>
+      <img src="img/burn.png" alt="Burn rate of triaged-in-time during the incident">
+      <div class="cap">Burn rate of <code>triaged-in-time</code>, incident of 2026-12-22 (UTC). Red line: 14.4, the fast page's threshold. The 5-minute burn is above it from 01:12; the 1-hour line never reaches it. The slow page fired at 01:26:06.</div>
+    </div>
+  </div>
+  <div class="src">Objectives: slo/slos.py, docs/slos.md, ADR 0001 (measured 2026-12-21, 21:49 to 22:00 UTC, 1,294 complaints). Page delays: rehearsals of 2026-12-22 by tools/rehearse.py, each on a lab more than 70 minutes old (docs/runbooks/). Panel: dashboard <i>Complaint platform: SLOs</i>, lab of the incident.</div><div class="pg">2</div>
+</section>
+
+<section class="s">
+  <div class="k">Observability · one trace, read aloud</div>
+  <h2>A complaint that spent 19 business days in no queue</h2>
+  <div class="cols">
+    <div style="flex:1.45">
+      <img src="img/trace.png" alt="Trace efc738110d12a30fb74ec8147f5f6c72 in Grafana">
+      <div class="cap">Trace <code>efc738110d12a30fb74ec8147f5f6c72</code>, Grafana Explore on Tempo. The screenshot shows the laptop's time, UTC+1: 02:09:26 is 01:09:26 UTC.</div>
+    </div>
+    <div>
+      <table>
+        <tr><th>UTC</th><th>Span</th></tr>
+        <tr><td class="n">01:09:26</td><td>received by the gateway</td></tr>
+        <tr><td class="n">+2.4 s</td><td><code>messages.create</code> in error: three tries, <code>OverloadedError</code>. Triage gives up</td></tr>
+        <tr class="hl"><td class="n">19 min 28 s</td><td><code>queue wait</code>: in no queue. Its deadline passes at 01:24:26; <b>the page comes at 01:26:06</b></td></tr>
+        <tr><td class="n">01:28:54</td><td>requeued; routed by the keyword rules</td></tr>
+        <tr><td class="n">01:36:13</td><td>answered, <code>within_deadline = no</code></td></tr>
+      </table>
+      <ul>
+        <li>One trace across the queue <b>and</b> the requeue 19 minutes later: the trace context is stored with the complaint. 69 stranded complaints, 69 traces found.</li>
+        <li>What the trace cannot show: the dispatch desk. A misrouted complaint (trace <code>95f2461d…</code>) has a 12-minute gap with no span.</li>
+      </ul>
+      <div class="cost"><b>Cost of keeping every trace:</b> 2.13 GB a day; 0.60 GB with prompt and reply masked (ADR 0002). Head sampling at 10% kept 1 failed triage in 6.</div>
+    </div>
+  </div>
+  <div class="src">Lab of the incident, 2026-12-22. Log line <code>{service_name="triage"} |= "triage failed"</code> at 01:09:28.791 gives the complaint id and the trace id. Sampling runs: 2026-12-21 23:49 to 2026-12-22 01:17 UTC, 15 minutes each (ADR 0002).</div><div class="pg">3</div>
+</section>
+
+<section class="s">
+  <div class="k">Post-mortem · timeline and actions</div>
+  <h2>What happened, and what we changed the same night</h2>
+  <div class="cols">
+    <div style="flex:1.1">
+      <table>
+        <tr><th>UTC</th><th>Event</th></tr>
+        <tr><td class="n">01:04:11</td><td>dispatch desk at half staff; the platform does not know</td></tr>
+        <tr><td class="n">01:09:17</td><td>provider refuses 30% of calls; first complaint stranded at 01:09:28</td></tr>
+        <tr><td class="n">01:11:39</td><td>ticket (read the next business day)</td></tr>
+        <tr><td class="n">01:24:26</td><td>first stranded complaint misses its deadline</td></tr>
+        <tr><td class="n">01:26:06</td><td><b>page</b>; 01:28:17: <code>69 complaints at triage_failed</code></td></tr>
+        <tr class="hl"><td class="n">01:28:18</td><td><b>level 3, as the runbook said</b>; 69 requeued</td></tr>
+        <tr><td class="n">01:30:45</td><td>our panel <i>Desk backlog</i>: 16 minutes of desk work. Orange. Nobody is asked to look</td></tr>
+        <tr><td class="n">01:37:07</td><td>page on the desk's queue: 309 waiting</td></tr>
+        <tr><td class="n">01:43:17</td><td>back to level 1; desk queue peaks at 575</td></tr>
+        <tr><td class="n">01:44–01:59</td><td>24 to 36 payment deadlines missed a minute</td></tr>
+      </table>
+      <ul style="margin-top:14px">
+        <li><b>Done:</b> runbook rewritten and rehearsed; level 3 is the product owner's decision; panel thresholds 3 and 10 minutes.</li>
+        <li><b>Open, with owner and date:</b> triage retries by itself (2027-01-15); page on stranded complaints (2027-01-08).</li>
+      </ul>
+    </div>
+    <div>
+      <img src="img/desk.png" alt="Triage queue and dispatch desk queue during the incident">
+      <img src="img/missed.png" alt="Deadlines missed per minute during the incident" style="margin-top:6px">
+      <div class="cap">Two panels of our dashboard, lab of the incident, 2026-12-22, 01:00 to 02:45 UTC. Top: the dispatch desk&#39;s queue, from 0 to 575, empty again at 02:41 (red line: 50). Bottom: deadlines missed a minute, from 15 minutes after level 3 to 15 minutes after level 1.</div>
+    </div>
+  </div>
+  <div class="src">docs/postmortems/2026-12-22-provider-overload.md (every line cites its query, trace id or log line). Panels: dashboard <i>Complaint platform: observability</i> (docs/dashboard.md).</div><div class="pg">4</div>
+</section>
+
+<section class="s">
+  <div class="k">Degradation hierarchy · what each level loses, measured</div>
+  <h2>Level 3 was the level we trusted and had not measured</h2>
+  <table>
+    <tr><th>Level</th><th>What runs</th><th>What is lost (measured)</th><th>Who decides</th></tr>
+    <tr><td><b>1</b> Full service</td><td>LLM routes and drafts</td><td>nothing: 1,294 complaints in 11 min, 95% routed in 1.32 s, 1.8% sent back</td><td></td></tr>
+    <tr><td><b>2</b> Template drafts</td><td>LLM routes; fixed template</td><td>every LLM draft (482 of 482). Gained: drafts in 0.01 s, 45% of LLM cost</td><td>engineer on call</td></tr>
+    <tr class="hl"><td><b>3</b> Keyword rules</td><td>hand-written rules route</td><td>37% to 49% sent to the wrong team; desk receives 40 to 60 a minute, re-routes 12; <b>27% to 43% of payment deadlines missed</b> in four runs</td><td><b>product owner</b> (was: engineer, until 2026-12-22)</td></tr>
+    <tr><td><b>4</b> Everything to the desk</td><td>no automation</td><td>each minute adds nine minutes of desk work (118 arrive, 12 leave)</td><td>product owner</td></tr>
+  </table>
+  <div class="cols" style="margin-top:16px">
+    <div>
+      <table>
+        <tr><th>Run at level 3 (2026-12-22)</th><th class="n">Time</th><th class="n">Deadlines missed</th></tr>
+        <tr><td>rehearsal, provider refusing</td><td class="n">5 min 24 s</td><td class="n">84 of 315 · 26.7%</td></tr>
+        <tr><td>rehearsal, provider slow</td><td class="n">5 min 18 s</td><td class="n">126 of 325 · 38.8%</td></tr>
+        <tr><td>chaos 001, provider unreachable</td><td class="n">5 min 50 s</td><td class="n">135 of 385 · 35.1%</td></tr>
+        <tr><td>incident, desk at half staff</td><td class="n">14 min 59 s</td><td class="n">392 of 910 · 43.0%</td></tr>
+      </table>
+    </div>
+    <div>
+      <ul>
+        <li>A slow provider cost <b>no</b> deadline while triage only waited: 4 of 431.</li>
+        <li>The same 8-minute outage, run twice: level 3 after 3 minutes, 171 of 515 missed (33.1%); <b>waiting at level 1 and requeueing, 112 of 517 (21.7%)</b>.</li>
+        <li>The first measurement (2026-12-21) stopped before the deadlines arrived: the laptop slept. We wrote "still the right answer to an outage" on half a measurement.</li>
+      </ul>
+      <div class="cost"><b>What does not carry over:</b> the lab runs a business day in 60 s, but not the alerts or the LLM. The mechanisms and the counts are real; the shares of deadlines belong to an outage that lasts days.</div>
+    </div>
+  </div>
+  <div class="src">docs/degradation.md. Levels 1, 2, 4: 2026-12-21, 21:49 to 22:12 UTC. Level 3 deadlines: payment-product complaints received at level 3, read 15 minutes later with tools/window.py on each run's lab. Outage runs: chaos 001, 01:22:41 to 02:02 UTC, and comparison, 01:40:06 to 01:50:03 UTC, 2026-12-22.</div><div class="pg">5</div>
+</section>
+
+<section class="s">
+  <div class="k">Governance · the credit model's card</div>
+  <h2><code>gbm-2026.11.0</code>: works on average, and for whom it does not</h2>
+  <div class="cols">
+    <div style="flex:1.25">
+      <table>
+        <tr><th>Group</th><th class="n">n</th><th class="n">Bad rate</th><th class="n">AUC*</th><th class="n">Approved</th><th class="n">Refused</th></tr>
+        <tr><td>Age 18–24</td><td class="n">150</td><td class="n">41.3%</td><td class="n">0.756</td><td class="n"><b>42.7%</b></td><td class="n"><b>32.7%</b></td></tr>
+        <tr><td>Age 25–34</td><td class="n">397</td><td class="n">32.7%</td><td class="n">0.772</td><td class="n">61.5%</td><td class="n">22.4%</td></tr>
+        <tr><td>Age 35–49</td><td class="n">330</td><td class="n">22.4%</td><td class="n">0.790</td><td class="n">73.9%</td><td class="n">12.7%</td></tr>
+        <tr><td>Age 50+</td><td class="n">123</td><td class="n">27.6%</td><td class="n">0.804</td><td class="n">69.1%</td><td class="n">20.3%</td></tr>
+        <tr><td>Female, non-single, or male, single</td><td class="n">310</td><td class="n">35.2%</td><td class="n">0.785</td><td class="n">56.8%</td><td class="n">24.5%</td></tr>
+        <tr><td>Female, single</td><td class="n">92</td><td class="n">27.2%</td><td class="n">0.780</td><td class="n">67.4%</td><td class="n">16.3%</td></tr>
+        <tr class="hl"><td>Male, divorced or separated</td><td class="n">50</td><td class="n">40.0%</td><td class="n"><b>0.665</b></td><td class="n"><b>44.0%</b></td><td class="n"><b>34.0%</b></td></tr>
+        <tr><td>Male, married or widowed</td><td class="n">548</td><td class="n">26.6%</td><td class="n">0.794</td><td class="n">68.8%</td><td class="n">17.7%</td></tr>
+      </table>
+      <div class="cap">* out of fold: each application scored by a model that never saw it.</div>
+    </div>
+    <div>
+      <div class="big" style="margin-top:0">
+        <div><b>0.787</b><span>AUC, 5-fold, all 1,000 rows (95% of resamples: 0.756 to 0.816). Our headline</span></div>
+        <div><b>0.826</b><span>the figure <code>lab/train.py</code> records: one holdout of 200 rows. Not reported as the headline</span></div>
+      </div>
+      <ul>
+        <li><b>129 of 363</b> refusals and referrals quote age (81) or the sex-and-status answer (55) as a reason.</li>
+        <li><b>Who is missing</b> (data sheet): only people the bank accepted. Refused applicants are absent, and the model is used on everyone who applies.</li>
+        <li>1,000 rows; amounts in Deutsche Mark, labelled as euros by the lab.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="src"><code>docker compose run --rm --no-deps scorer python -m lab.card</code>, credit lab (labs repository, commit 4004141), 2026-12-21 21:03:31 UTC. docs/governance/model-card.md (Mitchell's nine sections), docs/governance/datasheet.md (Gebru's seven groups; South German Credit, UCI).</div><div class="pg">6</div>
+</section>
+
+<section class="s">
+  <div class="k">Governance · classification and ADR 0003</div>
+  <h2>High-risk, and why; what we decided about age and sex</h2>
+  <div class="cols">
+    <div>
+      <table>
+        <tr><th></th><th>Credit model</th><th>Complaint triage and drafts</th></tr>
+        <tr><td>Annex III</td><td><b>yes, point 5(b)</b>: evaluating the creditworthiness of natural persons</td><td>no: it decides who answers, not what the customer gets</td></tr>
+        <tr><td>Article 6(3) way out</td><td><b>closed</b>: it profiles natural persons</td><td>not reached</td></tr>
+        <tr><td>Tier</td><td><b>high-risk</b>; rules apply from 2 December 2027</td><td>not high-risk; Article 50 if the drafter answered customers directly</td></tr>
+        <tr><td>What would change it</td><td>a different purpose: detecting fraud is excepted by 5(b) itself</td><td>the draft sent without a person</td></tr>
+      </table>
+      <ul><li>Gap analysis: one row per obligation, each missing one with a first step and an owner.</li></ul>
+    </div>
+    <div>
+      <p style="margin:0 0 6px"><b>ADR 0003: remove age and the sex-and-status answer from both models' inputs</b>; keep them in the record to measure by group.</p>
+      <table>
+        <tr><th></th><th class="n">Today</th><th class="n">Without either</th></tr>
+        <tr><td>AUC, out of fold</td><td class="n">0.787</td><td class="n">0.797</td></tr>
+        <tr><td>Letters quoting age / sex-and-status</td><td class="n">81 / 55</td><td class="n">0 / 0</td></tr>
+        <tr><td>Refused, age 18–24</td><td class="n">32.7%</td><td class="n">29.3%</td></tr>
+        <tr><td>Refused, age 35–49</td><td class="n">12.7%</td><td class="n">13.0%</td></tr>
+        <tr><td>Approved, divorced or separated men</td><td class="n">44.0%</td><td class="n">56.0%</td></tr>
+      </table>
+      <div class="cost"><b>Cost:</b> no accuracy we can measure (difference 0.000 to +0.020 in 95% of resamples), but <b>89 applicants in 1,000 get a different decision</b>: 30 newly approved, 25 no longer approved. It is a new model, released as <code>gbm-2026.12.0</code> through the normal lane. And the gap by age shrinks without closing: dropping the input is not a proof of fair treatment.</div>
+      <p style="font-size:14px;color:#57606a;margin-top:8px">Dropping only age moved the reasons: letters quoting sex-and-status rose from 55 to 64.</p>
+    </div>
+  </div>
+  <div class="src">docs/governance/classification.md, gap-analysis.md. ADR 0003: both models retrained in throwaway containers (<code>lab.train</code>, then <code>lab.card</code>), 2026-12-21, 21:06 to 21:14 UTC, 1,000 applications, 2,000 resamples; none deployed.</div><div class="pg">7</div>
+</section>
+
+<section class="s">
+  <div class="k">Operating model</div>
+  <h2>Who answers for what, and the model we decided to retire</h2>
+  <div class="cols">
+    <div>
+      <ul style="margin-top:0">
+        <li><b>Inventory from what ran, not from what teams remember:</b> nine rows where the teams would have listed two. Found in the audit trail and the metrics: a scorecard that decided 699 applications with <b>no owner</b> and no card.</li>
+        <li><b>RACI, one A per row.</b> The engineer on call is accountable for the incident and may roll back alone. Since 2026-12-22 the switch to keyword rules is the product owner's.</li>
+        <li><b>Change workflow:</b> three lanes; a level that puts another model in charge counts as a launch of that model.</li>
+        <li><b>First quarterly review:</b> a decision on every row. Two retirements decided, none carried out yet.</li>
+      </ul>
+      <table style="margin-top:8px">
+        <tr><th>Maturity (0, 0.5, 1)</th><th class="n">Score</th></tr>
+        <tr><td>Reliability · Observability · Governance · Inventory · Review</td><td class="n">0.5 each</td></tr>
+        <tr class="hl"><td><b>Change and release</b>: no change approved by anyone but its author</td><td class="n"><b>0.25</b></td></tr>
+      </table>
+      <div class="cap">The lowest dimension is the level: 0.25.</div>
+    </div>
+    <div>
+      <p style="margin:0 0 6px"><b>ADR 0004: retire <code>scorecard-2026.11.0</code></b>, the model that decided when <code>gbm</code> was down.</p>
+      <table>
+        <tr><th></th><th>Keep or retrain</th><th>Retire</th></tr>
+        <tr><td>Same applicant, same decision whatever the hour</td><td>no: 215 to 221 of 1,000 differ</td><td><b>yes</b></td></tr>
+        <tr><td>High-risk duties by December 2027</td><td>for two models</td><td>for one</td></tr>
+        <tr><td>Letters quoting sex and marital status</td><td>126 per 1,000 today</td><td>none from it</td></tr>
+      </table>
+      <div class="cost"><b>Cost, and who now does what the model did:</b> people. With <code>gbm</code> down every application goes to manual review, about 115 a minute in the lab (367 in 3 min 15 s). Its 699 decisions stay in the audit trail.</div>
+      <p style="font-size:14.5px;color:#3b4450;margin-top:8px">What no option changes: 453 applications ended in <code>error</code> in the four minutes before a person switched levels. The harm of an outage came before any fallback.</p>
+    </div>
+  </div>
+  <div class="src">docs/operating-model/ (inventory with its dated <code>psql</code> output, team, RACI, change workflow, review of 2026-12-21, maturity). ADR 0004; credit lab runs of 2026-12-21, 21:24 to 21:54 UTC (docs/degradation.md).</div><div class="pg">8</div>
+</section>
+
+<section class="s">
+  <div class="k">What we would do next, and why first</div>
+  <h2>Make a lost complaint impossible to miss, then make a second person read every change</h2>
+  <div class="cols" style="margin-top:14px">
+    <div>
+      <p style="font-size:19px;margin:0 0 8px"><b>1. Triage retries by itself, and a page on stranded complaints.</b></p>
+      <ul>
+        <li>It is the one failure where a customer is lost and nothing says so: no queue, no team, and a page 17 to 30 minutes later.</li>
+        <li>It is small: a delayed re-queue in <code>lab/triage.py</code>, one rule in <code>slo/build.py</code>. Owners and dates are in the post-mortem (2027-01-08, 2027-01-15).</li>
+        <li>We already know the repair works by hand: rehearsed on 2026-12-22 with the provider still refusing calls. At full service, a requeue every two minutes: 56 complaints put back in seven passes over 20 minutes, 14 payment deadlines missed of 1,206 (1.2%, the normal rate).</li>
+      </ul>
+    </div>
+    <div>
+      <p style="font-size:19px;margin:0 0 8px"><b>2. A second approver on every change.</b></p>
+      <ul>
+        <li>It is our lowest maturity score (0.25), and the common cause of three incidents: the prompt release, the form release, and our own runbook, each approved by its author.</li>
+        <li>The runbook that sent triage to the rules was read by nobody who knew the dispatch desk.</li>
+        <li>Cost: every release waits for a person. The emergency lane stays: a rollback needs no signature.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="cost" style="margin-top:22px;font-size:17px"><b>What we would not do first:</b> improve the keyword rules. They are the visible culprit, but the measurement says to use them less, and a better rule set would still be a second decision-maker nobody evaluated.</div>
+  <div class="src">Post-mortem actions 3, 4 and 9; docs/operating-model/maturity.md; docs/runbooks/llm-unreachable.md, <i>Last rehearsed</i>.</div><div class="pg">9</div>
+</section>
+</body></html>
