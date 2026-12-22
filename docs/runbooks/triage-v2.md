@@ -90,11 +90,12 @@ back, and going back to `v1` for good is not the fix.
 
 None while the rollback works: it takes a second and loses nothing.
 
-If the previous prompt cannot be restored, **level 3** (keyword rules),
-decided by the engineer on call, 30 minutes at most before the complaints
-product owner decides ([`degradation.md`](../degradation.md)). It is the
-worse of two bad states, to be chosen with open eyes: the bad prompt left
-25% with no team; the rules send 35% to the wrong one.
+If the previous prompt cannot be restored, call the complaints product
+owner: **level 3** (keyword rules) is theirs to decide since 2026-12-22
+([`degradation.md`](../degradation.md)). It is a choice between two bad
+states, and both are measured: the bad prompt left 25% of complaints with
+no team and cost 5.3% of payment deadlines in four minutes; the rules send
+37% to 49% to the wrong team and cost 27% to 39% of them.
 
 ## Last rehearsed
 

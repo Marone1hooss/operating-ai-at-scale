@@ -60,6 +60,12 @@ owner?**
   theirs. Moving the complaint platform to level 4 (no automatic triage)
   for more than one hour, and anything said to customers or to the
   regulator, is the product owner's call, written in each runbook.
+- *What we took back after the incident of 2026-12-22:* the complaint
+  platform's level 3 (keyword rules). The engineer on call could switch to
+  it alone and did, as the runbook said; it cost about eighteen times what
+  the failure itself had cost
+  ([post-mortem](../postmortems/2026-12-22-provider-overload.md)). It is
+  now the product owner's decision. The rollback stays the engineer's.
 
 **Who is accountable for a retraining: the risk and governance lead or the
 product owner?**
