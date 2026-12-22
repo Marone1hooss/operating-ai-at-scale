@@ -6,8 +6,9 @@
 When the LLM provider cannot be reached, triage marks the complaint
 `triage_failed` and stops there (lab/triage.py): the complaint sits in no
 queue, no team and no desk ever sees it, and its 15-day clock keeps running.
-This is the step our runbook `docs/runbooks/llm-unreachable.md` runs once
-triage can work again, with the LLM back or at degradation level 3.
+This is the repair in our runbook `docs/runbooks/llm-unreachable.md`: run
+every two minutes while the provider refuses part of the calls, or once it
+can be reached again.
 
 A complaint queued again is triaged like a new one, but its clock is not
 reset: `received_at` and `due_at` are left as the gateway wrote them, so the
