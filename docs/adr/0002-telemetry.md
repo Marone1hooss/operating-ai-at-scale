@@ -19,7 +19,7 @@ request and the whole answer:
 
 | One complaint's trace, attributes only | Content recorded (default) | Content masked |
 |---|---|---|
-| Trace | `602cdad38a72b2bbac964a416d3e8bd` | `27a88fa0de3ecdb1992b1339bc9b1d38` |
+| Trace | `0602cdad38a72b2bbac964a416d3e8bd` | `27a88fa0de3ecdb1992b1339bc9b1d38` |
 | Triage's LLM span | 22 attributes, 4,787 bytes | 13 attributes, 369 bytes |
 | The drafter's LLM span | 22 attributes, 3,746 bytes | 13 attributes, 369 bytes |
 | The eight other spans | 1,435 bytes | 1,442 bytes |
