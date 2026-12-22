@@ -112,9 +112,11 @@ In 30 days at this rate the platform receives 1.96 × 2,592,000 seconds =
   customer the law says we failed. The template measured about 1% of
   misses in normal operation (0.98% on 2026-11-09, not our measurement; ours
   so far is 0 of 147). At 96% the ticket opened only when four times the
-  normal number were late; at 98% it opens at twice. It never pages: a
-  deadline is missed 15 business days after its cause, and the cause has
-  its own alerts.
+  normal number were late; at 98% it opens at twice. It never pages: when a
+  deadline is missed it is too late to act on it, and the cause has its
+  own alerts. (One cause paged too late on 2026-12-22, a provider refusing
+  part of the calls:
+  [ADR 0001](adr/0001-slo-objectives.md), last section.)
 
 ## One error budget, in events per 30 days
 

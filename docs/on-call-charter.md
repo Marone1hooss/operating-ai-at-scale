@@ -18,7 +18,12 @@ rota.
 **Hours:** pages are answered **24 hours a day, 7 days a week**. Complaints
 arrive at any hour, the LLM provider fails at any hour, and the 15
 business days the law gives start when the complaint arrives, not when we
-wake up. **Tickets are read on the next business day**, by 10:00.
+wake up. **Tickets are read on the next business day**, by 10:00, with
+one exception: the ticket on `triaged-in-time` is delivered to the primary
+at once, like a page, until a page on stranded complaints exists (action 4
+of the [post-mortem of 2026-12-22](postmortems/2026-12-22-provider-overload.md)).
+A provider refusing 30% of calls opened that ticket after 2 to 6 minutes
+and paged after 17 to 30.
 
 ## The rota
 
@@ -61,7 +66,7 @@ only (`"pages": False` in `slo/slos.py`).
 
 | Objective (label `slo`) | Pages | Who receives it | First action |
 |---|---|---|---|
-| `triaged-in-time` (99.9%) | fast and slow | primary | are LLM calls failing? [`runbooks/llm-unreachable.md`](runbooks/llm-unreachable.md) |
+| `triaged-in-time` (99.9%) | fast and slow, and its ticket (above) | primary | are LLM calls failing ([`runbooks/llm-unreachable.md`](runbooks/llm-unreachable.md)) or slow ([`runbooks/llm-slow.md`](runbooks/llm-slow.md))? Row 3 of the dashboard tells which |
 | `valid-triage` (99%) | fast and slow | primary | what was released: a prompt, or a new model version at the provider? If a prompt: roll it back |
 | `reached-a-team` (99.9%) | fast and slow | primary; model contact told at once in business hours | [`runbooks/triage-v2.md`](runbooks/triage-v2.md) |
 | `answered-in-time` (98%) | **never** | ticket to the complaints product owner | read with compliance on the next business day: which deadlines, which cause; a post-mortem is due if the platform caused any (below) |
@@ -72,17 +77,22 @@ only (`"pages": False` in `slo/slos.py`).
 | `desk-queue-short` (99%) | fast and slow | primary, **and the dispatch desk lead** | is `reached-a-team` also burning? Then it is the same incident (below). If not: the desk is short of people, which is the desk lead's to fix |
 | every objective | ticket (`SLOBurn1x`) | the owner named above; `routed-right` and `valid-triage` to the model contact | next business day; a ticket that fires three days running is raised at the handover |
 
-**Three decisions the primary does not take alone**, because they are the
+**Four decisions the primary does not take alone**, because they are the
 business's:
 
-1. staying at **level 4** (everything to the desk): the primary switches
+1. going to **level 3** (keyword rules): the complaints product owner
+   decides, after asking the dispatch desk lead how many people are at the
+   desk. Until 2026-12-22 this was the primary's; four runs at level 3
+   cost 27% to 43% of the payment deadlines of the complaints it routed
+   ([`degradation.md`](degradation.md));
+2. staying at **level 4** (everything to the desk): the primary switches
    and calls the complaints product owner, who decides whether to stay,
-   for one hour at most ([`degradation.md`](degradation.md));
-2. anything said to customers, or to the regulator;
-3. going back to a release that was rolled back.
+   for one hour at most;
+3. anything said to customers, or to the regulator;
+4. going back to a release that was rolled back.
 
-Everything else in the runbooks, rollbacks and degradation levels 2 and 3
-included, the primary decides and does without asking
+Everything else in the runbooks, rollbacks, requeues and degradation
+level 2 included, the primary decides and does without asking
 ([`operating-model/change-workflow.md`](operating-model/change-workflow.md),
 emergency lane).
 
@@ -92,7 +102,7 @@ emergency lane).
 |---|---|
 | a page is not acknowledged within **5 minutes** | the secondary, automatically |
 | the cause is not found within **15 minutes**, or the runbook's rollback did not stop the burn | the secondary, by the primary; two people from then on |
-| the platform has been at level 3 for **30 minutes**, or has just gone to level 4 | the complaints product owner |
+| the LLM provider has been unreachable for **5 minutes** (the level 3 decision), or the platform has just gone to level 4 | the complaints product owner, and the dispatch desk lead |
 | a legal deadline has been, or is about to be, missed because of the platform | the complaints product owner and the AI risk and governance lead, the same day |
 | the LLM provider is failing for more than 15 minutes | the provider's support, by the secondary, with our request ids; the status page is checked first |
 | an incident lasts more than **2 hours**, or level 4 more than 1 hour | the head of the platform team, who informs the management body if it is major |
@@ -107,26 +117,31 @@ incident**; every alert that starts in the next 30 minutes is **attached to
 it** unless the primary shows it is unrelated. One incident has one owner
 and one timeline, whatever the number of alerts.
 
-The chains we expect, from reading the code (`lab/triage.py`,
-`lab/drafter.py`) and from incident I1 in
-[`operating-model/change-workflow.md`](operating-model/change-workflow.md).
-Each one is checked when its runbook is rehearsed
-([`runbooks/`](runbooks/README.md)), and this table is corrected then:
+The chains, as the rehearsals and the incident of 2026-12-22 showed them
+(times after the cause; each lab had run for more than 70 minutes):
 
 | Cause | First alert | Then |
 |---|---|---|
-| a triage prompt release that the routing table does not know | `reached-a-team` | `desk-queue-short`, as unassigned complaints pile up at the desk; days later `answered-in-time`, as a ticket |
-| the LLM provider refusing or unreachable | `triaged-in-time` | no second page expected: the drafter falls back to its templates by itself. `answered-in-time` later, as a ticket, for the complaints left at `triage_failed` |
-| the LLM provider slow | `drafts-fast` | `triaged-in-time` if it lasts |
+| a triage prompt release that the routing table does not know | `reached-a-team`: ticket after 30 s, slow page 1 min 47 s, fast page 3 min 15 s | `desk-queue-short`, as unassigned complaints pile up at the desk: ticket 2 min 59 s, pages 7 min 3 s and 11 min 4 s |
+| the LLM provider unreachable | `triaged-in-time`: slow page after 58 s, fast page 1 min 13 s | nothing else while triage waits. **If level 3 is chosen:** `routed-right` (ticket) and `desk-queue-short` (page 7 to 9 minutes after the switch, on the three labs where it was not already firing); `answered-in-time`, as a ticket, 17 minutes after the outage began |
+| the LLM provider refusing part of the calls | `triaged-in-time`: **ticket** after 2 to 6 minutes; slow page only after 17 to 30 minutes; no fast page | the same, if level 3 is chosen |
+| the LLM provider slow | `triaged-in-time`: ticket after 26 s, slow page 5 min 56 s, fast page 8 min 10 s | `drafts-fast` opened a ticket after 2 min 8 s and **did not page** in the 8 minutes before level 2 |
+
+We had expected `drafts-fast` to page first for a slow provider, and no
+second page for an unreachable one. Both were wrong.
 
 Two rules follow:
 
 - **A downstream alert does not page a second person.** While
   `reached-a-team` is paging, `desk-queue-short` is attached to the same
   incident and the desk lead is *told*, by the incident owner.
-- **`answered-in-time` never pages**, by construction: a deadline is missed
-  15 business days after the complaint arrived, long after the cause paged.
-  A page then would wake someone about a cause already handled.
+- **`answered-in-time` never pages**: when a deadline is missed it is too
+  late to act on that complaint, and the cause has its own alerts. We had
+  written that the cause always pages long before. It did not when the
+  provider refused part of the calls: the first deadline was missed 1
+  minute 40 seconds before the page. The answer is a faster page on the
+  cause (the exception at the top of this charter, then the post-mortem's
+  action 4), not a page on the deadline.
 
 The lab has no Alertmanager, so the grouping is a rule for people here. With
 one, it would be `group_by: [incident]` and an inhibition of
