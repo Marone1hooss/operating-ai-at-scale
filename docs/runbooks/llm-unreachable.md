@@ -251,3 +251,10 @@ product owner after five minutes of total outage, and never the answer to
 a partial refusal. The ticket on `triaged-in-time` is treated as a page
 when complaints are being given up on. The requeue, which did not exist
 before this project step (`lab/retriage.py`), is the repair in both cases.
+
+**Chaos experiment:** [001](../chaos/001-provider-unreachable.md),
+2026-12-22, injection at 01:22:41 UTC: the provider unreachable for eight
+minutes, handled with the first version of this runbook. Detection and
+requeue as expected (fast page after 1 min 13 s, 243 complaints put back,
+0 left); the degradation step refuted (171 of 515 payment deadlines
+missed). It is the second row of the table in *Degradation*.
