@@ -713,7 +713,7 @@
       "gridPos": {
         "x": 0,
         "y": 29,
-        "w": 8,
+        "w": 7,
         "h": 7
       },
       "datasource": {
@@ -762,9 +762,9 @@
       "title": "Sent back by a team, and unassigned, per minute",
       "description": "What feeds the desk: complaints a team says are not theirs (routed-right) and complaints with no team (reached-a-team). The desk re-routes 12 a minute.",
       "gridPos": {
-        "x": 8,
+        "x": 7,
         "y": 29,
-        "w": 8,
+        "w": 7,
         "h": 7
       },
       "datasource": {
@@ -804,11 +804,11 @@
     {
       "type": "stat",
       "title": "Desk backlog, in minutes of desk work",
-      "description": "OUR PANEL. The desk's queue divided by what the desk re-routed per minute over the last five: how long the people at the desk need to empty it if nothing else arrives. The number that decides how long levels 3 and 4 can last (docs/degradation.md).",
+      "description": "OUR PANEL. The desk's queue divided by what the desk re-routed per minute over the last five: how long a complaint sent to the desk now will wait there. One minute is one business day of the 15 a complaint has. Orange at 3, red at 10, since the post-mortem of 2026-12-22: it read 16 two and a half minutes after the switch to level 3, six minutes before the desk's page, and was still orange (docs/postmortems/).",
       "gridPos": {
-        "x": 16,
+        "x": 14,
         "y": 29,
-        "w": 8,
+        "w": 4,
         "h": 7
       },
       "datasource": {
@@ -834,11 +834,11 @@
               },
               {
                 "color": "orange",
-                "value": 15
+                "value": 3
               },
               {
                 "color": "red",
-                "value": 60
+                "value": 10
               }
             ]
           },
@@ -847,6 +847,45 @@
         "overrides": []
       },
       "options": {}
+    },
+    {
+      "type": "timeseries",
+      "title": "Deadlines missed, per minute",
+      "description": "OUR PANEL, added after the post-mortem of 2026-12-22. Complaints whose 15 days ended without an answer, payment products apart (the legal deadline). Row 1 gives the share over an hour; this gives the minute the misses begin and end, 15 days after their cause: the bill, not the alarm. The link lists the late answers, each with its trace: the trace shows where the days went.",
+      "gridPos": {
+        "x": 18,
+        "y": 29,
+        "w": 6,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(complaint_deadlines_total{result=\"breached\",psd2=\"yes\"}[1m])) * 60",
+          "legendFormat": "payment products (legal deadline)"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(complaint_deadlines_total{result=\"breached\",psd2=\"no\"}[1m])) * 60",
+          "legendFormat": "other products"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {},
+      "links": [
+        {
+          "title": "Logs: complaints answered after their deadline",
+          "url": "/explore?schemaVersion=1&orgId=1&panes={%22a%22%3A{%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B{%22refId%22%3A%22A%22%2C%22datasource%22%3A{%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22}%2C%22expr%22%3A%22{service_name%3D%5C%22world%5C%22}%20%7C%3D%20%5C%22complaint%20answered%5C%22%20%7C%20within_deadline%3D%5C%22no%5C%22%22%2C%22queryType%22%3A%22range%22}%5D%2C%22range%22%3A{%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22}}}",
+          "targetBlank": true
+        }
+      ]
     },
     {
       "type": "row",

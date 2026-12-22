@@ -184,7 +184,7 @@ def dashboard() -> dict:
         "Complaints waiting for the LLM, and complaints waiting for a person. The desk's line is "
         "red above 50, the limit of the desk-queue-short objective.",
         [("max(triage_queue_depth)", "triage queue"), ("max(dispatch_queue_depth)", "dispatch desk")],
-        0, y, 8, 7, None,
+        0, y, 7, 7, None,
         custom={"thresholdsStyle": {"mode": "line"}}, thresholds=steps((None, "transparent"), (50, "red"))))
     panels.append(panel(
         "timeseries", "Sent back by a team, and unassigned, per minute",
@@ -193,15 +193,29 @@ def dashboard() -> dict:
         [("sum(rate(routing_sent_back_total[5m])) * 60", "sent back"),
          ('(sum(rate(triage_outcomes_total{outcome=~"unassigned|dispatch"}[5m])) or vector(0)) * 60', "unassigned or to the desk"),
          ("sum(rate(dispatch_rerouted_total[5m])) * 60", "re-routed by the desk")],
-        8, y, 8, 7, None,
+        7, y, 7, 7, None,
         link=("Logs: complaints sent back", explore("loki", '{service_name="world"} |= "complaint sent back"'))))
     panels.append(panel(
         "stat", "Desk backlog, in minutes of desk work",
         "OUR PANEL. The desk's queue divided by what the desk re-routed per minute over the last "
-        "five: how long the people at the desk need to empty it if nothing else arrives. The "
-        "number that decides how long levels 3 and 4 can last (docs/degradation.md).",
+        "five: how long a complaint sent to the desk now will wait there. One minute is one "
+        "business day of the 15 a complaint has. Orange at 3, red at 10, since the post-mortem "
+        "of 2026-12-22: it read 16 two and a half minutes after the switch to level 3, six "
+        "minutes before the desk's page, and was still orange (docs/postmortems/).",
         [("max(dispatch_queue_depth) / clamp_min(sum(rate(dispatch_rerouted_total[5m])) * 60, 1)", "")],
-        16, y, 8, 7, "m", decimals=0, thresholds=steps((None, "green"), (15, "orange"), (60, "red"))))
+        14, y, 4, 7, "m", decimals=0, thresholds=steps((None, "green"), (3, "orange"), (10, "red"))))
+    panels.append(panel(
+        "timeseries", "Deadlines missed, per minute",
+        "OUR PANEL, added after the post-mortem of 2026-12-22. Complaints whose 15 days ended "
+        "without an answer, payment products apart (the legal deadline). Row 1 gives the share "
+        "over an hour; this gives the minute the misses begin and end, 15 days after their "
+        "cause: the bill, not the alarm. The link lists the late answers, each with its trace: "
+        "the trace shows where the days went.",
+        [('sum(rate(complaint_deadlines_total{result="breached",psd2="yes"}[1m])) * 60', "payment products (legal deadline)"),
+         ('sum(rate(complaint_deadlines_total{result="breached",psd2="no"}[1m])) * 60', "other products")],
+        18, y, 6, 7, None,
+        link=("Logs: complaints answered after their deadline",
+              explore("loki", '{service_name="world"} |= "complaint answered" | within_deadline="no"'))))
     y += 7
 
     # ------------------------------------------------------------ row 5
