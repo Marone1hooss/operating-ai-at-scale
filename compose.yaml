@@ -31,6 +31,14 @@ x-python: &python
     # follows the decision carried in the `traceparent` header.
     OTEL_TRACES_SAMPLER: ${OTEL_TRACES_SAMPLER:-parentbased_always_on}
     OTEL_TRACES_SAMPLER_ARG: ${OTEL_TRACES_SAMPLER_ARG:-1.0}
+    # Our decision (docs/adr/0002-telemetry.md): the LLM spans do not record
+    # the prompt, the customer's letter or the model's answer. They keep the
+    # model, the tokens, the latency and the outcome, and our own spans keep
+    # the complaint's id, which is how an authorised person finds the letter.
+    # To see the content on your own laptop, with the lab's public complaints
+    # only, put both variables to `false` in `.env`.
+    OPENINFERENCE_HIDE_INPUTS: ${OPENINFERENCE_HIDE_INPUTS:-true}
+    OPENINFERENCE_HIDE_OUTPUTS: ${OPENINFERENCE_HIDE_OUTPUTS:-true}
   restart: unless-stopped
   depends_on:
     redis:
